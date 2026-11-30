@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policy target="CONTINUE">
+  <rule family="ipv4">
+    <destination address="192.168.20.2"/>
+    <port port="80" protocol="tcp"/>
+    <accept/>
+  </rule>
+  <ingress-zone name="guest"/>
+  <egress-zone name="dmz"/>
+</policy>

@@ -1,0 +1,11 @@
+[Unit]
+Description=PacketGuardians lab namespaces and routes
+Before=firewalld.service suricata.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/packetguardians-network.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

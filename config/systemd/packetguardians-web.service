@@ -1,0 +1,11 @@
+[Unit]
+Description=PacketGuardians DMZ test web server
+Requires=packetguardians-network.service
+After=packetguardians-network.service firewalld.service
+
+[Service]
+ExecStart=/usr/bin/ip netns exec dmz /usr/bin/python3 -m http.server 80 --bind 192.168.20.2 --directory /srv/packetguardians-web
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policy target="CONTINUE">
+  <service name="http"/>
+  <ingress-zone name="lan"/>
+  <egress-zone name="dmz"/>
+</policy>
