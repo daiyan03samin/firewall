@@ -1,37 +1,45 @@
 #!/usr/bin/env bash
+# Load these commands in the VPS root shell:
 # source /root/packetguardians-demo.sh
 
 guest-dmz() {
-  # Request the DMZ website from Guest and display only the HTTP status.
-  printf 'Guest (192.168.30.2) → DMZ web server (192.168.20.2:80)\n'
-  ip netns exec guest curl -fsS -o /dev/null --max-time 5 \
-    -w 'Website response: HTTP %{http_code}\n' http://192.168.20.2/
+  # Fetch the DMZ page from the Guest network.
+  ip netns exec guest curl --max-time 5 http://192.168.20.2/
+}
+
+lan-dmz() {
+  # Fetch the same DMZ page from the LAN network.
+  ip netns exec lan curl --max-time 5 http://192.168.20.2/
+}
+
+lan-employee() {
+  # Confirm the Employee Portal responds from within the LAN.
+  ip netns exec lan curl --max-time 5 http://192.168.10.2:8080/
+}
+
+guest-employee() {
+  # Try the same portal from Guest. Check Cockpit Logs for DPT=8080.
+  ip netns exec guest curl --max-time 5 http://192.168.10.2:8080/
 }
 
 guest-lan() {
-  # Send one ping from Guest. 
-  printf 'Guest (192.168.30.2) → LAN client (192.168.10.2) | ICMP ping\n'
+  # Send one ICMP echo request to the same LAN host.
   ip netns exec guest ping -c 1 -W 2 192.168.10.2
 }
 
-fw-log() {
-  # Show the latest Guest-to-LAN ping rejection from the last two minutes.
-  printf 'Firewall log | Guest → LAN ping rejection\n'
-  journalctl -k --since '2 minutes ago' --no-pager |
-    grep -E 'filter_FWD_guest_REJECT: IN=guest-vps OUT=lan-vps.*SRC=192\.168\.30\.2 DST=192\.168\.10\.2 .*PROTO=ICMP' |
-    tail -n 1
-}
-
 ids-test() {
-  # Send a normal HTTP request from LAN with the Suricata test header.
-  printf 'LAN (192.168.10.2) → DMZ web server (192.168.20.2:80) | IDS test\n'
-  ip netns exec lan curl -fsS -o /dev/null --max-time 5 \
-    -w 'Website response: HTTP %{http_code}\n' \
+  # Test the Emerging Threats User-Agent signature (SID 2071584).
+  ip netns exec lan curl --max-time 5 \
     -A 'GoodMoodle-VCProbe/1.0' http://192.168.20.2/
 }
 
+ids-basic() {
+  # Send dummy Basic Auth credentials over HTTP to test SID 2006380.
+  ip netns exec lan curl --max-time 5 \
+    --basic -u 'demo:sample-only' http://192.168.20.2/
+}
+
 ids-log() {
-  # Show the latest alert for the signature used in the test.
-  printf 'Suricata log | Signature 2071584\n'
-  grep -F '[1:2071584:1]' /var/log/suricata/fast.log | tail -n 1
+  # Terminal fallback for the two demo alerts. Check the timestamps.
+  grep -E '\[1:(2071584|2006380):[0-9]+\]' /var/log/suricata/fast.log | tail -n 10
 }
