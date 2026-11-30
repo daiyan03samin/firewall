@@ -1,0 +1,57 @@
+BEFORE THE DEMO
+
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:9091:127.0.0.1:9090 root@167.172.203.238
+// run in Windows PowerShell to start the Cockpit tunnel. leave the window open.
+
+https://localhost:9091/
+// open in browser and sign in to Cockpit as aaron or daiyan
+
+sudo -i
+source /root/packetguardians-demo.sh
+// run in Cockpit Terminal to load the demo shortcuts. skip sudo -i if you're already root.
+
+
+DAIYAN - COCKPIT
+
+Networking > Firewall
+// show the four zones: Public/WAN, LAN, DMZ and Guest.
+
+Services > packetguardians-web.service
+// show the Python web server running in the DMZ. it serves index.html on port 80.
+
+Services > packetguardians-lan-web.service
+// show the Employee Portal running in LAN on port 8080.
+
+
+AARON - CONNECTION TESTS
+
+guest-dmz
+// Guest gets the DMZ Web Server page.
+
+lan-dmz
+// LAN gets the same DMZ page.
+
+lan-employee
+// LAN gets the Employee Portal page.
+
+guest-employee
+// Guest tries that same portal. curl should fail to connect.
+
+guest-lan
+// Guest pings the same LAN host. we expect 'Packet filtered'.
+
+Cockpit > Logs > filter_FWD_guest_REJECT
+// show both fresh rejections. TCP with DPT=8080 is the portal test. ICMP is the ping.
+
+
+AARON - SURICATA
+
+ids-test
+// sends a request to the DMZ from LAN with the test User-Agent. the page still comes back.
+
+ids-basic
+// sends dummy Basic Auth details over plain HTTP to the same site. the page still comes back.
+
+Cockpit > Logs > 2071584 or 2006380
+// search 2071584 for the User-Agent alert and 2006380 for Basic Auth. look for fresh entries from packetguardians-ids-live.
+// if we just ran ids-basic, wait 5 minutes before trying to show a fresh Basic Auth alert from the same client.
